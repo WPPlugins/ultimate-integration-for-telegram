@@ -1,18 +1,18 @@
 === Ultimate Integration for Telegram ===
-Version: 1.1.0
-Stable tag: 1.1.0
-Author: BlackSwan
-Donate link: https://amirhp.com/contact/
-Author URI: https://amirhp.com/landing
+Version: 1.5.0
+Stable tag: 1.5.0
+Author: pigmentdev
+Donate link: https://pigment.dev/contact/
+Author URI: https://pigment.dev/
 Plugin URI: https://wordpress.org/plugins/ultimate-integration-for-telegram/
-Contributors: amirhpcom, blackswanlab, pigmentdev
+Contributors: amirhpcom, pigmentdev
 Tags: woocommerce, telegram, notification, automation
-Tested up to: 6.7
+Tested up to: 6.8
 WC requires at least: 5.0
-WC tested up to: 9.7
+WC tested up to: 10.0
 Text Domain: ultimate-integration-for-telegram
 Domain Path: /languages
-Copyright: (c) BlackSwanDev, All rights reserved.
+Copyright: (c) Pigment.Dev, All rights reserved.
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -187,10 +187,12 @@ The plugin is also open to integration with other plugins via hooks and filters.
 == Disclaimer and Warranty ==
 This plugin is provided "as is" without any warranties, express or implied. While every effort has been made to ensure reliability and security, the developers are not responsible for any issues arising from its use. Always test in a staging environment before deploying to production.
 
+== Contribution and Support ==
+We welcome contributions to improve the plugin! If you have feature requests, bug reports, or suggestions, please create a GitHub issue or pull request.
 
-== About the Developer ==
-**Ultimate Integration for Telegram** is developed and maintained by [BlackSwanDev](https://blackswandev.com/), in collaboration with [Pigment.Dev](https://pigment.dev/). Together, we have joined forces as a dedicated team of WordPress developers, focused on creating powerful tools for automation and communication.
-This project is led by **AmirhpCom**, Learn more at **[amirhp.com](https://amirhp.com/)**.
+Github Repository: [https://github.com/pigment-dev/ultimate-integration-for-telegram](https://github.com/pigment-dev/ultimate-integration-for-telegram)
+
+For support, contact us at **[support (at) pigment (dot) dev](mailto:support@pigment.dev)**.
 
 
 == Third-Party & External Resources Used ==
@@ -216,7 +218,9 @@ This plugin utilizes the following third-party libraries to enhance functionalit
 
 1. Setting > General
 2. Setting > Notifications
-3. Setting > Translation Panel
+3. Setting > Channel Agent
+4. Setting > Translation Tool
+5. Setting > Migration Panel
 
 == Installation ==
 1. Upload the plugin files to the `/wp-content/plugins/` directory, or install the plugin through the WordPress plugins screen directly.
@@ -233,26 +237,44 @@ You can help us improve our works by committing your changes to [pigment-dev/ult
 = Does the plugin support WooCommerce add-ons? =
 Yes, it supports major WooCommerce add-ons like WooCommerce Subscription, WooCommerce Membership, and WooCommerce Booking.
 
-== Credits ==
-Developed at: [BlackSwanDev](https://blackswandev.com/) & [Pigment.Dev](https://pigment.dev/)
-Lead Developer: [AmirhpCom](https://amirhp.com/)
-
 == Upgrade Notice ==
 Upgrade to enjoy the latest features and stability improvements.
 
-= v1.1.0 | 2025-03-17 | 1403-12-27 =
-* Set minimum PHP required to 7.4
-* Fixed Markdown Validator
+= v1.5.0 | 2025-08-02 | 1404-05-11 =
+* New UI and improved user experience throughout the plugin.
+* Added import/export feature for notifications and settings.
+* Added default message content and a list of default messages.
+* Changed the method for saving settings in the database for better reliability.
+* Added support for custom Telegram bot servers.
+* Added channel agent feature for advanced channel management.
+* Introduced a step-by-step setup wizard on the plugin settings page.
+* Added support for notification and notification categories to have descriptions.
+* Added ability to customize recipients per message.
+* Enhanced Markdown validator for more robust message formatting.
+* Merged translations and string replacement panels into a single translation tool.
+* Switched to offloaded Font Awesome v7 for improved performance and up-to-date icon support.
+* Improved stability and minor bug fixes.
+* Enhanced security checks for safer operation.
+
+For the full changelog, please view the [Github Repository](https://github.com/pigment-dev/ultimate-integration-for-telegram?tab=readme-ov-file#changelog)
+
 
 == Changelog ==
-For full changelog please view [Github Repository (github.com/pigment-dev/ultimate-integration-for-telegram)](https://github.com/pigment-dev/ultimate-integration-for-telegram)
 
-= v1.1.0 | 2025-03-17 | 1403-12-27 =
-* Set minimum PHP required to 7.4
-* Fixed Markdown Validator
+= v1.5.0 | 2025-08-02 | 1404-05-11 =
+* New UI and improved user experience throughout the plugin.
+* Added import/export feature for notifications and settings.
+* Added default message content and a list of default messages.
+* Changed the method for saving settings in the database for better reliability.
+* Added support for custom Telegram bot servers.
+* Added channel agent feature for advanced channel management.
+* Introduced a step-by-step setup wizard on the plugin settings page.
+* Added support for notification and notification categories to have descriptions.
+* Added ability to customize recipients per message.
+* Enhanced Markdown validator for more robust message formatting.
+* Merged translations and string replacement panels into a single translation tool.
+* Switched to offloaded Font Awesome v7 for improved performance and up-to-date icon support.
+* Improved stability and minor bug fixes.
+* Enhanced security checks for safer operation.
 
-= v1.0.0 | 2025-01-20 | 1403-11-01 =
-* Initial release of Ultimate Integration for Telegram.
-* Telegram bot integration with webhook support.
-* Notification macros and string replacement features.
-* Full WooCommerce integration.
+For the full changelog, please view the [Github Repository](https://github.com/pigment-dev/ultimate-integration-for-telegram?tab=readme-ov-file#changelog)

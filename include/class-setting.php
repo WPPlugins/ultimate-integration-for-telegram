@@ -1,17 +1,15 @@
 <?php
 /*
-* @Author: Amirhossein Hosseinpour <https://amirhp.com>
 * @Last modified by: amirhp-com <its@amirhp.com>
 * @Last modified time: 2025/02/23 21:25:11
 */
-defined("ABSPATH") or die("<h2>Unauthorized Access!</h2><hr><small>Ultimate Integration for Telegram :: Developed by <a href='https://amirhp.com/'>Amirhp-com</a></small>");
-
-use BlackSwan\Ultimate_Integration_Telegram\Notifier;
-
+use PigmentDev\Ultimate_Integration_Telegram\Notifier;
+defined("ABSPATH") or die("<h2>Unauthorized Access!</h2><hr><small>Ultimate Integration for Telegram :: Developed by <a href='https://pigment.dev/'>Pigment.Dev</a></small>");
 if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
   class Ultimate_Integration_Telegram_Setting extends Notifier {
+    protected $setting_key = "ultimate_integrations_telegram__settings";
     public function __construct() {
-      parent::__construct();
+      parent::__construct(false);
       add_action("admin_init", array($this, "register_settings"), 1);
       add_action("admin_menu", array($this, "admin_menu"));
     }
@@ -20,38 +18,54 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
     }
     protected function get_setting_options_list() {
       return array(
-        array(
-          "name" => "general",
-          "data" => array(
-            "debug"           => "no",
-            "jdate"           => "no",
-            "admin_bar_link"  => "yes",
-            "gettext_replace" => "",
-            "str_replace"     => "",
-            "token"           => "",
-            "username"        => "",
-            "chat_ids"        => "",
-            "notifications"   => "",
-          ),
-        ),
+        "cur_version"     => $this->version,
+        "debug"           => "no",
+        "jdate"           => "no",
+        "admin_bar_link"  => "yes",
+        "gettext_replace" => "",
+        "str_replace"     => "",
+        "token"           => "",
+        "username"        => "",
+        "chat_ids"        => "",
+        "api_base_uri"    => "https://api.telegram.org",
+        "notifications"   => $this->get_default_list(),
       );
     }
     public function register_settings() {
-      foreach ($this->get_setting_options_list() as $sections) {
-        foreach ($sections["data"] as $id => $def) {
-          $slug = $this->db_slug . "__" . $id;
-          $section = $this->db_slug . "__" . $sections["name"];
-          add_option($slug, $def, "", "no");
-          // phpcs:ignore PluginCheck.CodeAnalysis.SettingSanitization.register_settingDynamic
-          register_setting(
-            $section,
-            $slug,
-            array(
-              'type' => 'string',
-              'sanitize_callback' => 'sanitize_textarea_field'
-            )
-          );
+      $defaults = $this->get_setting_options_list();
+      if (!is_null($this->version) && version_compare($this->version, "1.4", "ge")) {
+        if ($this->read("v2_setting") != $this->version) {
+          $this->set("v2_setting", $this->version);
+          foreach ($defaults as $new => $prev) {
+            $prev = "{$this->db_slug}__{$new}";
+            if (get_option($prev, NULL) !== NULL && $this->read($new, NULL) === NULL) {
+              $this->set($new, get_option($prev, ""));
+              delete_option($prev);
+            }
+          }
         }
+      }
+      // Ensure all checkbox fields are set to "no" if not present in $_POST
+      if (is_admin() && isset($_POST[$this->setting_key]) && is_array($_POST[$this->setting_key])) {
+        foreach ($defaults as $slug => $val) {
+          // Detect checkboxes by default value "yes" or "no"
+          if ($val === "yes" || $val === "no") {
+            if (!array_key_exists($slug, $_POST[$this->setting_key])) {
+              $_POST[$this->setting_key][$slug] = "no";
+            }
+          }
+        }
+      }
+      add_option($this->setting_key, $defaults, "", "no");
+      register_setting($this->setting_key, $this->setting_key);
+      if ($this->read("v2_setting") != $this->version) {
+        foreach ($defaults as $slug => $val) {
+          if ($this->read($slug, NULL) === NULL) {
+            $this->set($slug, $val);
+          }
+        }
+        foreach ($defaults as $slug => $val) delete_option("{$this->db_slug}__{$slug}");
+        $this->set("v2_setting", $this->version);
       }
     }
     public function setting_page() {
@@ -62,6 +76,7 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
       // Enqueue jQuery UI
       wp_enqueue_script('jquery-ui');
       wp_enqueue_script('jquery-ui-core');
+      wp_enqueue_script('jquery-ui-sortable');
       wp_enqueue_script('jquery-ui-datepicker');
 
       // Font Awesome is used to provide icons ONLY on the plugin's settings page for a better user experience.
@@ -77,7 +92,10 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         "ajax" => admin_url("admin-ajax.php"),
         "action" => $this->td,
         "notif_json" => htmlentities($data),
-        "nonce" => wp_create_nonce($this->td),
+        "nonce" => wp_create_nonce("ultimate-integration-for-telegram"),
+        "reset_confirm" => esc_html__("Are you sure you want to reset the notifications list to default? This will overwrite your current notifications. You cannot undo this action.", "ultimate-integration-for-telegram"),
+        "default_list" => $this->get_default_list(),
+        "default_applied" => esc_html__("Default notifications list has been applied (but not saved yet). To apply changes, please save settings.", "ultimate-integration-for-telegram"),
         "wait" => _x("Please wait ...", "front-js", "ultimate-integration-for-telegram"),
         "check_toggle" => _x("Turn On (green) to Enable this Notif", "front-js", "ultimate-integration-for-telegram"),
         "delete_confirm" => _x("Are you sure you want to delete this notifications? If you do and Save this page, YOU CANNOT UNDO WHAT YOU DID.", "front-js", "ultimate-integration-for-telegram"),
@@ -93,38 +111,42 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
           "underscore" => _x('Unmatched underscore (_) found.', "front-js", "ultimate-integration-for-telegram"),
           "backtick" => _x('Unmatched backtick (`) found.', "front-js", "ultimate-integration-for-telegram"),
           "triple_backticks" => _x('Unmatched triple backticks (```) found.', "front-js", "ultimate-integration-for-telegram"),
-          "invalid" => _x('Invalid {entity} formatting. Example: {example}', "front-js", "ultimate-integration-for-telegram"),
-          "valid" => _x('Success, Markdown is valid!', "front-js", "ultimate-integration-for-telegram"),
+          "invalid" => _x('Sorry! Your Markdown formatting is Invalid.', "front-js", "ultimate-integration-for-telegram"),
+          "valid" => _x('Success! Your Markdown formatting is valid.', "front-js", "ultimate-integration-for-telegram"),
         ),
       ));
       wp_localize_script($this->db_slug . "-panel", "_panel", $localized);
       is_rtl() and wp_add_inline_style($this->db_slug, "#wpbody-content { font-family: bodyfont, roboto, Tahoma; }");
-?>
+      ?>
       <div class="wrap">
         <!-- region head and success message -->
         <h1 class="page-title-heading">
-          <span class='fas fa-cogs'></span>&nbsp;
-          <strong style="font-weight: 700;"><?php echo esc_html($this->title); ?></strong> <sup>v.<?php echo esc_html($this->version); ?></sup>
+          <img src="<?= $this->assets_url; ?>/pigmentdev.svg" alt="pigment-dev" style="vertical-align: middle;width: 2rem;" />&nbsp;
+          <strong style="font-weight:900;"><?php echo esc_html($this->title); ?></strong> <sup style="font-size: small;">v.<?php echo esc_html($this->version); ?></sup>
         </h1>
         <form method="post" action="options.php">
           <!-- region tab items -->
           <nav class="nav-tab-wrapper woo-nav-tab-wrapper">
             <a href="#" data-tab="tab_general" class="nav-tab nav-tab-active"><?php esc_html_e("General", "ultimate-integration-for-telegram"); ?></a>
             <a href="#" data-tab="tab_workspace" class="nav-tab"><?php esc_html_e("Notifications", "ultimate-integration-for-telegram"); ?></a>
-            <a href="#" data-tab="tab_translate" class="nav-tab"><?php esc_html_e("Translate", "ultimate-integration-for-telegram"); ?></a>
-            <a href="#" data-tab="tab_str_replace" class="nav-tab"><?php esc_html_e("String Replace", "ultimate-integration-for-telegram"); ?></a>
+            <a href="#" data-tab="tab_channel_agent" class="nav-tab"><?php esc_html_e("Channel Agent", "ultimate-integration-for-telegram"); ?></a>
+            <a href="#" data-tab="tab_translate" class="nav-tab"><?php esc_html_e("Translate Tool", "ultimate-integration-for-telegram"); ?></a>
+            <a href="#" data-tab="tab_export" class="nav-tab"><?php esc_html_e("Migrate", "ultimate-integration-for-telegram"); ?></a>
             <a href="#" data-tab="tab_documentation" class="nav-tab"><?php esc_html_e("Documentation", "ultimate-integration-for-telegram"); ?></a>
           </nav>
           <!-- region tab content -->
-          <?php settings_fields("{$this->db_slug}__general"); ?>
+          <?php settings_fields($this->setting_key); ?>
           <div class="tab-content tab-active" data-tab="tab_general">
             <br>
             <table class="form-table wp-list-table widefat striped table-view-list posts">
               <thead>
-                <?php
-                echo "<tr class='sync_site_tr border-top'><th colspan=2>
-                    <h2 style='display: inline-block; margin:0;'>" . esc_html__("General Configuration", "ultimate-integration-for-telegram") . "</h2></th></tr>";
-                ?>
+                <tr>
+                  <th colspan=2>
+                    <h2 style='display: inline-block; margin:0;'>
+                      <i class='fas fa-cog'></i>&nbsp;<?php echo esc_html__("General Configuration", "ultimate-integration-for-telegram"); ?>
+                    </h2>
+                  </th>
+                </tr>
               </thead>
               <tbody>
                 <?php
@@ -143,33 +165,76 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
                   "caption" => __("Enable Built-in Jalali Date", "ultimate-integration-for-telegram"),
                   "desc" => __("Enable to use the Jalali (Shamsi) calendar format. Disable other Jalali plugins to avoid conflicts.", "ultimate-integration-for-telegram"),
                 ]);
+                ?>
+              </tbody>
+            </table>
+            <br>
+            <table class="form-table wp-list-table widefat striped table-view-list posts">
+              <thead>
+                <tr>
+                  <th colspan=2>
+                    <h2 style='display: inline-block; margin:0;'>
+                      <i class="fab fa-telegram"></i>
+                      <?php echo esc_html__("Telegram Bot Connection", "ultimate-integration-for-telegram"); ?>
+                    </h2>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th><?php echo esc_html__("Step 1: Create a Bot", "ultimate-integration-for-telegram"); ?></th>
+                  <td><?php printf(
+                        /* translators: 1: bot father link, 2: connect btn, 3: break */
+                        __('Open %1$s in Telegram and send the command /newbot. Follow the instructions to name your bot and choose a username (e.g., my_notifier_bot).', "ultimate-integration-for-telegram"),
+                        "<a href='https://t.me/botfather' target='_blank'>@BotFather</a>",
+                      ); ?></td>
+                </tr>
+                <tr>
+                  <th><?php echo esc_html__("Step 2: Get the Token", "ultimate-integration-for-telegram"); ?></th>
+                  <td><?php echo sprintf(__("Once your bot is created, BotFather will send you a Token — a long string like this: %s. Tap to copy that token, You’ll need it in the next step.", "ultimate-integration-for-telegram"), "<code>123456789:ABCDefghIJKlmNoPQRstuVWXyz12345678</code>"); ?></td>
+                </tr>
+                <?php
                 /* translators: 1: @BotFather hyperlinked, 2: validate token link, 3: line break <br> */
                 $this->print_setting_input([
                   "slug" => "token",
-                  "caption" => esc_html__("Your bot token", "ultimate-integration-for-telegram"),
-                  "desc" => sprintf(
-                    /* translators: 1: bot father link, 2: connect btn, 3: break */
-                    __('Message %1$s on Telegram to register your bot and get the token.%3$sEnter the token, save settings and click “%2$s”.', "ultimate-integration-for-telegram"),
-                    "<a href='https://t.me/botfather' target='_blank'>@BotFather</a>",
-                    "<a href='#' class='button button-link connect'>" . __("Connect Webhook", "ultimate-integration-for-telegram") . "</a>",
-                    "<br>",
-                  ),
+                  "caption" => esc_html__("Step 3: Paste the Token", "ultimate-integration-for-telegram"),
+                  "desc" => esc_html__('Paste the token you got from BotFather into the Token field above.', "ultimate-integration-for-telegram"),
                 ]);
                 /* translators: 1: validate token link, 2: line break <br> */
                 $this->print_setting_input([
                   "slug" => "username",
                   // "extra_html" => "readonly",
-                  "caption" => esc_html__("Your bot username", "ultimate-integration-for-telegram"),
-                  "desc" => __('Enter the username provided when you created the bot (without the "@" symbol).', "ultimate-integration-for-telegram"),
+                  "caption" => esc_html__("Step 4: Enter the Bot Username", "ultimate-integration-for-telegram"),
+                  "desc" => esc_html__('Type the username of your bot (with @ at the start), exactly as you created it — for example: @my_notifier_bot.', "ultimate-integration-for-telegram"),
                 ]);
+                ?>
+                <tr>
+                  <th><?php echo esc_html__("Step 5: Connect Your Bot", "ultimate-integration-for-telegram"); ?></th>
+                  <td>
+                    <?php
+                    echo "<strong>💾 " . esc_html__("Please make sure to save the settings on this page before connecting your bot.", "ultimate-integration-for-telegram") . "</strong>";
+                    echo "<br><div class='notice notice-alt notice-warning inline' style='display: inline-block;margin: 0.5rem 0rem -0.5rem 0 !important;'>" . esc_html__("Changes won't take effect unless saved.", "ultimate-integration-for-telegram") . "</div>";
+                    echo "<ul><li>🔗 " . esc_html__("Click “Connect WordPress & Telegram” to link your bot to this site.", "ultimate-integration-for-telegram") . "</li>";
+                    echo "<li>🚀 " . esc_html__("Start your bot, then click “Send Test Message to Telegram” to make sure everything is working!", "ultimate-integration-for-telegram") . "</li>";
+                    echo "<li>✅ " . esc_html__("If everything’s set up correctly, you’ll receive a test message in Telegram!", "ultimate-integration-for-telegram") . "</li></ul>";
+                    ?>
+                    <p class="button-wrapper">
+                      <a href='#' class="button button-secondary connect"><?php esc_html_e("1. Connect WordPress & Telegram", "ultimate-integration-for-telegram"); ?></a>
+                      <a href='#' class="button button-secondary send_test"><?php esc_html_e("2. Send Test Message to Telegram", "ultimate-integration-for-telegram"); ?></a>
+                      <a href='#' class="button button-secondary disconnect" style="border-color: #d63638; color: #d63638;"><?php esc_html_e("Disconnect the Bot form WordPress", "ultimate-integration-for-telegram"); ?></a>
+                    </p>
+                  </td>
+                </tr>
+                <?php
                 $this->print_setting_textarea([
                   "slug" => "chat_ids",
-                  "caption" => esc_html__("Default Chat IDs", "ultimate-integration-for-telegram"),
-                  "desc" => sprintf(
-                    /* translators: 1: break */
-                    __("After saving the bot token, message your bot or add it to a group/channel to get the Chat ID.%sEnter each Chat ID, one per line, in the field above.", "ultimate-integration-for-telegram"),
-                    "<br>",
-                  ),
+                  "caption" => esc_html__("Step 6: Add Default Recipients", "ultimate-integration-for-telegram"),
+                  "desc" => __("Paste the Chat ID or, if it's a public channel/group, the username with @ — e.g., @mychannel.<br>➡️ One Chat ID or username per line.", "ultimate-integration-for-telegram"),
+                ]);
+                $this->print_setting_input([
+                  "slug" => "api_base_uri",
+                  "caption" => esc_html__("Advanced: Custom API Base URI", "ultimate-integration-for-telegram"),
+                  "desc" => sprintf(__('Paste the API Base URI you want to use for Telegram API requests (e.g. when you are using a self-hosted Telegram server or Cloudflare Worker). Default: <code>https://api.telegram.org</code><br>%s', "ultimate-integration-for-telegram"), "<a href='https://github.com/pigment-dev/ultimate-integration-for-telegram/wiki/Bypass-Telegram-API-Restrictions' target='_blank'>Learn how to Bypass Telegram API Restrictions/Censorship via Cloudflare Worker</a>"),
                 ]);
                 ?>
               </tbody>
@@ -177,26 +242,14 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
           </div>
           <div class="tab-content" data-tab="tab_workspace">
             <br>
-            <table class="form-table wp-list-table widefat striped table-view-list posts workspace-wrapper-parent">
+            <table class="form-table -wp-list-table -widefat -striped -table-view-list -posts workspace-wrapper-parent">
               <thead>
-                <?php
-                echo "<tr class='sync_site_tr border-top'><th colspan=2>
-                    <h2 style='display: inline-block; margin: 0;'>" . esc_html__("Notifications Panel", "ultimate-integration-for-telegram") . "</h2></th></tr>";
-                ?>
                 <tr>
-                  <th colspan="2"><?php echo esc_textarea($this->render_workspace_tools()); ?></th>
-                </tr>
-              </thead>
-              <tbody class="workplace" data-empty="<?php echo esc_attr(__("No notif added to panel, you toolbar above to add your first notif.", "ultimate-integration-for-telegram")); ?>"></tbody>
-              <tfoot>
-                <tr class="type-textarea notifications toggle-export-import hide">
-                  <th scope="row" colspan="2">
-                    <h3 style="margin-top: 0;"><label for="notifications"><?php esc_html_e("Import / Export as JSON Data", "ultimate-integration-for-telegram"); ?></label></h3><a href="#" class="button button-secondary copy-code"><?php esc_html_e("Copy to Clipboard", "ultimate-integration-for-telegram"); ?></a><br>
-                    <p class="data-textarea"><textarea name="ultimate-integration-for-telegram__notifications" id="notifications" rows="4" style="width: 100%; direction: ltr; font-family: monospace; font-size: smaller;" class="regular-text"><?php echo esc_textarea($this->read("notifications")); ?></textarea></p>
-                    <p class="description"><?php esc_html_e("you can use the json data to migrate settings across multiple sites. Enter JSON Data and Save page to reload Workspace.", "ultimate-integration-for-telegram"); ?></p>
+                  <th colspan="2" style="padding: 0;">
+                    <?php echo $this->render_workspace_tools(); ?>
                   </th>
                 </tr>
-              </tfoot>
+              </thead>
             </table>
           </div>
           <div class="tab-content" data-tab="tab_documentation">
@@ -209,8 +262,6 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
                     <td><strong><?php esc_html_e("Description", "ultimate-integration-for-telegram"); ?></strong></td>
                   </tr>
                 </thead>
-
-
                 <tr>
                   <td><?php
                       // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -293,7 +344,7 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
           </div>
           <div class="tab-content" data-tab="tab_translate">
             <br>
-            <div class="desc repeater translation-panel">
+            <div class="desc repeater notif-panel-side translation-panel">
               <table class="wp-list-table widefat striped table-view-list posts">
                 <thead>
                   <tr>
@@ -321,25 +372,10 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
                 </tbody>
               </table>
               <br>
-              <a data-repeater-create class="button button-secondary button-hero"><span style="margin: 12px 8px;" class="dashicons dashicons-insert"></span><?php esc_html_e("Add New Row", "ultimate-integration-for-telegram"); ?></a>&nbsp;&nbsp;
+              <a data-repeater-create class="button button-secondary"><span style="margin: 4px;" class="dashicons dashicons-insert"></span><?php esc_html_e("Add New Row", "ultimate-integration-for-telegram"); ?></a>&nbsp;&nbsp;
             </div>
-            <br><br>
-            <table class="form-table wp-list-table widefat striped table-view-list posts">
-              <thead>
-                <?php
-                echo "<tr class='sync_site_tr border-top'><th colspan=2><strong style='display: inline-block;'>" . esc_html__("Migrate Translation", "ultimate-integration-for-telegram") . "</strong></th></tr>";
-                ?>
-              </thead>
-              <tbody>
-                <?php
-                $this->print_setting_textarea(["slug" => "gettext_replace", "caption" => esc_html__("Translation Data", "ultimate-integration-for-telegram"), "style" => "width: 100%; direction: ltr; min-height: 300px; font-family: monospace; font-size: 0.8rem;",]);
-                ?>
-              </tbody>
-            </table>
-          </div>
-          <div class="tab-content" data-tab="tab_str_replace">
             <br>
-            <div class="desc repeater str_replace-panel">
+            <div class="desc repeater notif-panel-side str_replace-panel">
               <table class="wp-list-table widefat striped table-view-list posts">
                 <thead>
                   <tr>
@@ -364,33 +400,104 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
                 </tbody>
               </table>
               <br>
-              <a data-repeater-create class="button button-secondary button-hero"><span style="margin: 12px 8px;" class="dashicons dashicons-insert"></span><?php esc_html_e("Add New Row", "ultimate-integration-for-telegram"); ?></a>&nbsp;&nbsp;
+              <a data-repeater-create class="button button-secondary"><span style="margin: 4px;" class="dashicons dashicons-insert"></span><?php esc_html_e("Add New Row", "ultimate-integration-for-telegram"); ?></a>&nbsp;&nbsp;
             </div>
-            <br><br>
+          </div>
+          <div class="tab-content" data-tab="tab_export">
+            <br>
             <table class="form-table wp-list-table widefat striped table-view-list posts">
               <thead>
-                <?php
-                echo "<tr class='sync_site_tr border-top'><th colspan=2><strong style='display: inline-block;'>" . esc_html__("Migrate String Replace", "ultimate-integration-for-telegram") . "</strong></th></tr>";
-                ?>
+                <tr>
+                  <th colspan=2>
+                    <strong style='display: inline-block;'><?php esc_html_e("Export / Import Notifications List and Settings", "ultimate-integration-for-telegram"); ?></strong>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="type-textarea notifications data-textarea toggle-export-import">
+                  <th scope="row" colspan="2">
+                    <p style="margin-top: 0;">
+                      <a href="#" class="button button-secondary copy-code"><?php esc_html_e("Copy to Clipboard", "ultimate-integration-for-telegram"); ?></a>
+                      <a href="#" class="button button-secondary reset-default-list"><?php esc_html_e("Reset to Default Notifications List", "ultimate-integration-for-telegram"); ?></a>
+                    </p>
+                    <textarea rows="20" name="ultimate_integrations_telegram__settings[notifications]" id="notifications" rows="4" style="width: 100%; direction: ltr; font-family: monospace; font-size: smaller;" class="regular-text"><?php echo esc_textarea($this->read("notifications")); ?></textarea>
+                    <p class="description"><?php esc_html_e("you can use the json data to migrate settings across multiple sites. Enter JSON Data and Save page to reload Workspace.", "ultimate-integration-for-telegram"); ?></p>
+                  </th>
+                </tr>
+              </tbody>
+            </table>
+            <br>
+            <table class="form-table wp-list-table widefat striped table-view-list posts">
+              <thead>
+                <tr>
+                  <th colspan=2>
+                    <strong style='display: inline-block;'><?php esc_html_e("Export / Import Translation Data", "ultimate-integration-for-telegram"); ?></strong>
+                  </th>
+                </tr>
               </thead>
               <tbody>
                 <?php
-                $this->print_setting_textarea(["slug" => "str_replace", "caption" => esc_html__("String Replace Data", "ultimate-integration-for-telegram"), "style" => "width: 100%; direction: ltr; min-height: 300px; font-family: monospace; font-size: 0.8rem;",]);
+                $this->print_setting_textarea(["slug" => "gettext_replace", "caption" => null, "style" => "width: 100%; direction: ltr; min-height: 300px; font-family: monospace; font-size: 0.8rem;",]);
                 ?>
+              </tbody>
+            </table>
+            <br>
+            <table class="form-table wp-list-table widefat striped table-view-list posts">
+              <thead>
+                <th colspan=2>
+                  <strong style='display: inline-block;'><?php esc_html_e("Export / Import String Replace Data", "ultimate-integration-for-telegram"); ?></strong>
+                </th>
+              </thead>
+              <tbody>
+                <?php
+                $this->print_setting_textarea(["slug" => "str_replace", "caption" => null, "style" => "width: 100%; direction: ltr; min-height: 300px; font-family: monospace; font-size: 0.8rem;",]);
+                ?>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-content no-save" data-tab="tab_channel_agent">
+            <br>
+            <table class="form-table wp-list-table widefat striped table-view-list posts">
+              <thead>
+                <tr>
+                  <th colspan=2>
+                    <strong style='display: inline-block;'><?php esc_html_e("Channel Agent / Sent Message to Channel", "ultimate-integration-for-telegram"); ?></strong>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="2">
+                    <p><?php esc_html_e("This feature allows you to send messages to a Telegram channel or group using your bot. You can use this to post updates, announcements, or any other content directly to your channel.", "ultimate-integration-for-telegram"); ?></p>
+                    <p>
+                      <?php esc_html_e("Currently, only text messages are supported. Sending images, videos, files, or other types of messages is not available.", "ultimate-integration-for-telegram"); ?>
+                    </p>
+                    <p>
+                      <?php esc_html_e("To use this feature, simply enter the channel username (with @) or chat ID in the field below, then type your message in the textarea and click 'Send Message'.", "ultimate-integration-for-telegram"); ?>
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th colspan="2">
+                    <?php echo $this->print_notif_setting("builtin_channel_agent", "builtin_channel_agent", [], "builtin_channel_agent"); ?>
+                  </th>
+                </tr>
+                <tr>
+                  <td colspan="2">
+                    <button class="button button-primary button-hero send-channel-message"><?php esc_html_e("Send Message to Channel", "ultimate-integration-for-telegram"); ?></button>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
           <!-- region submit wrapper -->
           <div class="submit_wrapper">
             <button class="button button-primary button-hero"><?php esc_html_e("Save setting", "ultimate-integration-for-telegram"); ?></button>
-            <a href='#' class="button button-secondary button-hero send_test"><?php esc_html_e("Send Test Message", "ultimate-integration-for-telegram"); ?></a>
-            <a href='#' class="button button-secondary button-hero connect"><?php esc_html_e("Connect Webhook", "ultimate-integration-for-telegram"); ?></a>
-            <a href='#' class="button button-secondary button-hero disconnect"><?php esc_html_e("Disconnect Webhook", "ultimate-integration-for-telegram"); ?></a>
           </div>
         </form>
       </div>
       <!-- region tab switch script and js-repeater -->
-    <?php
+      <?php
       $html = ob_get_contents();
       ob_end_clean();
       // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -401,77 +508,95 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
     }
     public function sample_setting_row_wrapper() {
       ob_start();
-    ?>
-      <tr class="setting-row newly-added" data-type="{slug}">
-        <th colspan="2">
-          <h3 class="entry-name">{category} / {title}</h3>&nbsp;
-          <div class="fa-pull-right">
-            <input type="checkbox" class="enable--entry" data-slug="_enabled" data-tippy-content="<?php echo esc_attr_x("Turn On (green) to Enable this Notif", "front-js", "ultimate-integration-for-telegram"); ?>" />
-            <a href="#" data-tippy-content="<?php echo esc_attr__("Change Notif Configurations", "ultimate-integration-for-telegram"); ?>" class="edit--entry"><span class="fa-stack"><i class="fa-solid fa-circle fa-stack-2x"></i><i class="fas fa-stack-1x fa-inverse fa-cog"></i></span></a>
-            <a href="#" data-tippy-content="<?php echo esc_attr__("Delete this Notif", "ultimate-integration-for-telegram"); ?>" class="delete--entry"><span class="fa-stack"><i class="fa-solid fa-circle fa-stack-2x"></i><i class="fas fa-stack-1x fa-inverse fa-trash-alt"></i></span></a>
+      ?>
+      <div class="setting-row newly-added" data-type="{slug}">
+        <div class="heading">
+          <h3 class="entry-name">{category} / {title}</h3>
+          <div class="entry-actions">
+            <input type="checkbox" class="enable--entry" data-slug="_enabled" data-tippy-content="<?php echo esc_attr_x("Toggle On (GREEN) to Enable this Event Notification", "front-js", "ultimate-integration-for-telegram"); ?>" />
+            <a href="#" data-tippy-content="<?php echo esc_attr__("Delete this Event Notification", "ultimate-integration-for-telegram"); ?>" class="delete--entry"><i class="fas fa-fw fa-lg fa-trash-alt"></i></a>
+            <a href="#" data-tippy-content="<?php echo esc_attr__("Open Event Notification Setting", "ultimate-integration-for-telegram"); ?>" class="edit--entry"><i class="fas fa-fw fa-lg chevron fa-chevron-up fa-chevron-down"></i></a>
           </div>
-          <table class="sub-setting form-table wp-list-table widefat striped table-view-list fixed hide">
-            <tbody>
-              <tr>
-                <th colspan="2">{row_details}</th>
-              </tr>
-            </tbody>
-          </table>
-        </th>
-      </tr>
-    <?php
+        </div>
+        <div class="event-setting">{row_details}</div>
+      </div>
+      <?php
       $htmloutput = ob_get_contents();
       ob_end_clean();
       return apply_filters("ultimate-integration-for-telegram/notif-panel/sample_setting_row_wrapper", $htmloutput);
     }
     public function render_workspace_tools() {
     ?>
-      <div class="workspace-notifications-list">
-        <div class="workspace-tools">
-          <select id="notif_types">
-            <option value=""><?php esc_html_e("-- Select Notif --", "ultimate-integration-for-telegram"); ?></option>
-            <?php
-            do_action("ultimate-integration-for-telegram/notif-panel/after-general-notif-dropdown");
-            $this->print_notif_types();
-            do_action("ultimate-integration-for-telegram/notif-panel/after-notif-types-dropdown");
-            ?>
-          </select>
-          <a href="#" class="button button-secondary add-new-notif"><?php esc_html_e("Add New", "ultimate-integration-for-telegram"); ?></a>
-          <a href="#" class="button button-secondary clear-all-notif"><?php esc_html_e("Clear All", "ultimate-integration-for-telegram"); ?></a>
-          <a href="#" class="button button-secondary export-import-notif"><?php esc_html_e("Import / Export", "ultimate-integration-for-telegram"); ?></a>
-        </div>
+      <div class="render_workspace_tools">
         <div class="template-wrapper">
           <?php
           foreach ($this->print_notif_types(true) as $category => $items) {
             foreach ($items["options"] as $key => $value) {
-              echo "<!-- Notif Setting / " . esc_attr($items["title"]) . " / " . esc_attr($value) . " -->";
-              echo "<template id='" . esc_attr($key) . "'>";
+              $label = $value;
+              if (is_array($value)) $label = $value["label"] ?? "";
+              echo "<!-- Notif Setting / " . esc_attr($items["title"]) . " / " . esc_attr($label) . " -->";
+              echo "<template id='" . esc_attr($key) . "' data-cat-slug='" . esc_attr($category) . "' data-category='" . esc_attr($items["title"]) . "' data-title='" . esc_attr($label) . "'>";
               // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-              echo $this->print_notif_setting($key);
+              echo $this->print_notif_setting($key, $category, $items);
               echo "</template>";
             }
           }
           ?>
-          <template id="sample_setting_row_wrapper"><?php echo
-                                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                                    $this->sample_setting_row_wrapper(); ?></template>
+          <template id="sample_setting_row_wrapper">
+            <?php echo
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            $this->sample_setting_row_wrapper();
+            ?>
+          </template>
           <?php do_action("ultimate-integration-for-telegram/notif-panel/notif-types-setting"); ?>
+        </div>
+        <div class="workspace-notifications-list">
+          <div class="notif-panel-side side-left">
+            <div class="panel-heading"><?= esc_html__("Available Events", "ultimate-integration-for-telegram"); ?></div>
+            <div class="list-notif-types">
+              <?php
+              do_action("ultimate-integration-for-telegram/notif-panel/after-general-notif-dropdown");
+              $this->print_notif_types(false, "items");
+              do_action("ultimate-integration-for-telegram/notif-panel/after-notif-types-dropdown");
+              ?>
+            </div>
+          </div>
+          <div class="notif-panel-side side-right">
+            <div class="panel-heading"><?= esc_html__("Notifications List", "ultimate-integration-for-telegram"); ?> <a href="#" class="clear-all-notif"><?php esc_html_e("Clear All", "ultimate-integration-for-telegram"); ?></a></div>
+            <div class="workplace" data-empty="<?php echo esc_attr(__("No notif added to panel, you toolbar above to add your first notif.", "ultimate-integration-for-telegram")); ?>"></div>
+          </div>
         </div>
       </div>
     <?php
     }
-    public function print_notif_types($return = false) {
+    public function print_notif_types($return_array = false, $stdout_type = "category") {
       $options = array();
       $options["wp_users"] = array(
         "title" => __("WordPress Users", "ultimate-integration-for-telegram"),
+        "desc" => __("This notif will be triggered when a WordPress User is registered or updated.", "ultimate-integration-for-telegram"),
         "options" => array(
-          "wp_user_registered" => __("New User Registered", "ultimate-integration-for-telegram"),
+          "wp_user_registered" => [
+            "label" => __("New User Registered", "ultimate-integration-for-telegram"),
+            // "desc" => __("When a new user is registered either via admin panel or wordpress front-end", "ultimate-integration-for-telegram"),
+          ],
           "wp_user_edited" => __("User Profile Updated", "ultimate-integration-for-telegram"),
+        ),
+      );
+      $options["wp_comment"] = array(
+        "title"   => __("WordPress / Comment", "ultimate-integration-for-telegram"),
+        "desc"    => __("This notif will be triggered when a WordPress Comment is created, updated, or deleted.", "ultimate-integration-for-telegram"),
+        "options" => array(
+          "wp_comment_created"    => __("New Comment Created", "ultimate-integration-for-telegram"),
+          "wp_comment_updated"    => __("Comment Updated", "ultimate-integration-for-telegram"),
+          "wp_comment_deleted"    => __("Comment Deleted", "ultimate-integration-for-telegram"),
+          "wp_comment_approved"   => __("Comment Approved", "ultimate-integration-for-telegram"),
+          "wp_comment_unapproved" => __("Comment Unapproved", "ultimate-integration-for-telegram"),
         ),
       );
       if (class_exists("WooCommerce")) {
         $options["woocommerce_order"] = array(
-          "title" => __("WooCommerce / Order", "ultimate-integration-for-telegram"),
+          "title"   => __("WooCommerce / Order", "ultimate-integration-for-telegram"),
+          "desc"    => __("This notif will be triggered when a WooCommerce Order is created, updated, deleted, or refunded.", "ultimate-integration-for-telegram"),
           "options" => array(
             "wc_new_order"              => __("New Order Created", "ultimate-integration-for-telegram"),
             "wc_order_saved"            => __("Order Updated / Saved", "ultimate-integration-for-telegram"),
@@ -494,15 +619,19 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         }
         $options["woocommerce_order_status"] = array(
           "title" => __("WooCommerce / Order / Status", "ultimate-integration-for-telegram"),
+          "desc" => __("This notif will be triggered when a WooCommerce Order status is changed.", "ultimate-integration-for-telegram"),
           "options" => $statuses_options,
         );
         $options["woocommerce_product"] = array(
           "title" => __("WooCommerce / Product", "ultimate-integration-for-telegram"),
+          "desc" => __("This notif will be triggered when a WooCommerce Product is created, updated, or deleted.", "ultimate-integration-for-telegram"),
           "options" => array(
-            "wc_product_updated" => __("Product Updated or Saved", "ultimate-integration-for-telegram"),
-            "--wc_product_purchased" => __("Product Purchased on New Order", "ultimate-integration-for-telegram"),
-            "--wc_product_stock_increased" => __("Product Stock Quantity Increased", "ultimate-integration-for-telegram"),
-            "--wc_product_stock_decreased" => __("Product Stock Quantity Decreased", "ultimate-integration-for-telegram"),
+            "wc_product_updated"          => __("Product Updated or Saved", "ultimate-integration-for-telegram"),
+            "wc_product_purchased"        => __("Product Purchased on New Order", "ultimate-integration-for-telegram"),
+            "wc_product_stock_increased"  => __("Stock Quantity Increased", "ultimate-integration-for-telegram"),
+            "wc_product_stock_decreased"  => __("Stock Quantity Decreased", "ultimate-integration-for-telegram"),
+            "wc_product_stock_outofstock" => __("Stock Quantity Reached Zero (Outofstock)", "ultimate-integration-for-telegram"),
+            "wc_product_stock_low_stock"   => __("Stock Quantity Reached Low Stock Level", "ultimate-integration-for-telegram"),
           ),
         );
         $mail_options["wc_mail_sent"] = sprintf(__("Mail Sent: All Emails", "ultimate-integration-for-telegram"), $name);
@@ -512,112 +641,216 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         }
         $options["woocommerce_mail"] = array(
           "title" => __("WooCommerce / E-Mail", "ultimate-integration-for-telegram"),
+          "desc" => __("This notif will be triggered when a WooCommerce E-Mail is sent.", "ultimate-integration-for-telegram"),
           "options" => $mail_options,
         );
       }
       $options = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-types-array", $options);
-      if ($return) return $options;
-      foreach ($options as $category => $items) {
-        echo "<optgroup data-id='" . esc_attr($category) . "' label='" . esc_attr($items["title"]) . "'></optgroup>";
-        foreach ($items["options"] as $key => $value) {
-          $attr = "";
+      if ($return_array) return $options;
+      if ($stdout_type === "category") {
+        foreach ($options as $key => $value) {
+          $class = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-category/class", "notif-category", $key, $value);
+          $attr = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-category/attributes", "", $key, $value);
           if ($this->str_starts_with($key, "--")) {
-            $attr .= "disabled ";
+            $attr .= " disabled ";
+            $class .= " disabled ";
           }
-          echo "<option " . esc_attr($attr) . " value='" . esc_attr($key) . "'>" . esc_attr($value) . "</option>";
+          echo "<li class='" . esc_attr($class) . "' " . esc_attr($attr) . " data-key='" . esc_attr($key) . "'>" . esc_attr($value["title"]) . "</li>";
+        }
+      } elseif ($stdout_type === "items") {
+
+        foreach ($options as $category => $items) {
+          $class = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-heading/class", "notif-heading", $category, $items);
+          $attr = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-heading/attributes", "", $category, $items);
+          $info = isset($items["desc"]) && !empty($items["desc"]) ? "<span class='fas fa-info-circle help-event-span help-category-span' data-tippy-content='" . esc_attr($items["desc"]) . "'></span>" : "";
+          echo "<div class='" . esc_attr($class) . "' data-category='" . esc_attr($category) . "' " . esc_attr($attr) . ">" . esc_attr($items["title"]) . "" . $info . "</div>";
+          foreach ($items["options"] as $key => $value) {
+            $label = $value;
+            if (is_array($value)) $label = $value["label"] ?? $key;
+            $class = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-entry/class", "notif-entry", $key, $value);
+            $attr = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-entry/attributes", "", $key, $value);
+            $attr = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-entry/label", "", $key, $value);
+            $attr = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-item-entry/desc", "", $key, $value);
+            if ($this->str_starts_with($key, "--")) {
+              $attr .= " disabled ";
+              $class .= " disabled ";
+            }
+            $info = isset($value["desc"]) && !empty($value["desc"]) ? "<span class='fas fa-question-circle help-event-span' data-tippy-content='" . esc_attr($value["desc"]) . "'></span>" : "";
+            $add = "<span class='fas fa-plus add-current-item' data-tippy-content='" . __("Add Notification for this event", "ultimate-integration-for-telegram") . "'></span>";
+            echo "<li class='" . esc_attr($class) . "' " . esc_attr($attr) . " data-category='" . esc_attr($category) . "' data-key='" . esc_attr($key) . "'>" . esc_attr($label) . $info . $add . "</li>";
+          }
         }
       }
     }
-    public function print_notif_setting($slug) {
+    public function get_default_message($slug = "", $category = "", $items = []) {
+      $msg = "";
+      switch ($slug) {
+        case 'wc_new_order':
+          $msg = _x("🎉 *New Order Received* on {site_name}!\nOrder #{order_number} for {order_total} {order_currency} by {customer_first_name} {customer_last_name} ({customer_email})\nStatus: {order_status} | Date: {order_date}\nItems: {order_items_count}\n{order_items_quantity_list}", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+        case 'wc_payment_complete':
+          $msg = _x("💰 *Payment Confirmed* for Order #{order_number}!\nTotal: {order_total} {order_currency} via {order_payment_method_title}\nCustomer: {customer_first_name} {customer_last_name} ({customer_email})\nTransaction ID: {transaction_id}\nPaid on: {order_date_paid}", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+        case 'wc_order_status_to_completed':
+          $msg = _x("✅ Order #{order_number} is now *Completed*!\nTotal: {order_total} {order_currency} for {customer_first_name} {customer_last_name}\nCompleted on: {order_date_completed}\nItems: {order_items_count}\n{order_items_quantity_list}", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+        case 'wp_user_registered':
+          $msg = _x("👤 *New user joined* {site_name}!\nName: {first_name} {last_name} ({user_email})\nUsername: {user_login} | Registered on: {user_registered}", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+        case 'wc_product_stock_outofstock':
+          $msg = _x("🚨 *Out of Stock Alert!*\nProduct *{name}* is now *out of stock* (0 units).", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+        case 'wc_product_stock_low_stock':
+          $msg = _x("📊 *Low Stock Alert!*\nProduct *{name}* has reached *{stock_quantity}* units in stock.", "tg-default-msg", "ultimate-integration-for-telegram");
+          break;
+
+        default:
+          $msg = "";
+          break;
+      }
+      return $msg;
+    }
+    public function get_default_button($slug = "", $category = "", $items = []) {
+      $btns = "";
+      switch ($slug) {
+        case 'wc_new_order':
+        case 'wc_payment_complete':
+        case 'wc_order_status_to_completed':
+          $btns = _x("View Order | {view_url}\nEdit Order | {edit_url}", "tg-default-btn", "ultimate-integration-for-telegram");
+          break;
+        case 'wp_user_registered':
+          $btns = _x("Edit User | {edit_url}", "tg-default-btn", "ultimate-integration-for-telegram");
+          break;
+        case 'wc_product_stock_outofstock':
+        case 'wc_product_stock_low_stock':
+          $btns = _x("Restock Now | {edit_url}", "tg-default-btn", "ultimate-integration-for-telegram");
+          break;
+
+        default:
+          $btns = "";
+          break;
+      }
+      return $btns;
+    }
+    public function print_notif_setting($slug = "", $category = "", $items = [], $class = "hide") {
       ob_start();
-      $btn_placeholder = "Button label | Button URL\nButton label | Button URL";
-      do_action("ultimate-integration-for-telegram/notif-panel/before-notif-setting", $slug);
-      $default_message = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-message", "", $slug);
-      $default_parser = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-parser", false, $slug);
-      $default_buttons = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-buttons", "", $slug);
-    ?>
-      <tr class="tg-message">
-        <th><?php esc_html_e("Message", "ultimate-integration-for-telegram"); ?></th>
-        <td>
-          <textarea rows="4" data-slug="message">
-            <?php
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $default_message; ?>
-          </textarea>
-          <p class="description">
-            <?php
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo wp_kses_normalize_entities(sprintf(
-              // translators: 1: help link, 2: markdown validator
-              __('You can use <b>HTML</b>, <b>Markdown</b>, and <b>Macros</b> in your message (See the %1$s). Ensure your Markdown is valid with the "%2$s".', "ultimate-integration-for-telegram"),
-              '<a href="https://core.telegram.org/bots/api#markdown-style" target="_blank">' . esc_html__("Telegram Formatting Guide", "ultimate-integration-for-telegram") . '</a>',
-              "<a href='#' class='button button-link validate_markdown'>" . esc_html__("Markdown Validator", "ultimate-integration-for-telegram") . "</a>"
-            )); ?>
-          </p>
-        </td>
-      </tr>
-      <tr class="tg-formatting">
-        <th><?php esc_html_e("HTML Formatting", "ultimate-integration-for-telegram"); ?></th>
-        <td>
-          <label><input type="checkbox" <?php echo checked($default_parser, true, false); ?> data-slug="html_parser" value="html">&nbsp;
-            <?php esc_html_e("Enable (green) to use HTML, or disable (red) to use Markdown", "ultimate-integration-for-telegram"); ?></label>
-        </td>
-      </tr>
-      <tr class="description">
-        <td colspan="2" class="macro-list">
-          <?php
-          echo "<h4 style='color: #1d2327;margin: 0;font-weight: normal;'>" . esc_html__("Available Macros for this Notif", "ultimate-integration-for-telegram") . "</h4>";
-          ?>
-          <div class="macro-list-wrapper">
-            <?php
-            $default_macros = array(
-              "general" => array(
-                "title" => esc_html__("General", "ultimate-integration-for-telegram"),
-                "macros" => array(
-                  "current_time"       => _x("Current Time", "macro", "ultimate-integration-for-telegram"),
-                  "current_date"       => _x("Current Date", "macro", "ultimate-integration-for-telegram"),
-                  "current_date_time"  => _x("Current Date-time", "macro", "ultimate-integration-for-telegram"),
-                  "current_jdate"      => _x("Current Jalali Date", "macro", "ultimate-integration-for-telegram"),
-                  "current_jdate_time" => _x("Current Jalali Date-time", "macro", "ultimate-integration-for-telegram"),
-                  "current_user_id"    => _x("Current User id", "macro", "ultimate-integration-for-telegram"),
-                  "current_user_name"  => _x("Current User name", "macro", "ultimate-integration-for-telegram"),
-                  "site_name"          => _x("Site name", "macro", "ultimate-integration-for-telegram"),
-                  "site_url"           => _x("Site URL", "macro", "ultimate-integration-for-telegram"),
-                  "admin_url"          => _x("Admin URL", "macro", "ultimate-integration-for-telegram"),
-                ),
-              ),
-            );
-            $filtered_hooks = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-macro-list", (array) $default_macros, $slug);
-            foreach ((array) $filtered_hooks as $macro_slug => $macro_category) {
-              echo "<strong>" . esc_html(isset($macro_category['title']) ? $macro_category['title'] : $macro_slug) . "</strong>";
-              if (isset($macro_category["macros"])) {
-                foreach ($macro_category["macros"] as $key => $value) {
-                  echo "<copy data-tippy-content='" . esc_attr($value) . "'>{".esc_attr($key)."}</copy>";
-                }
-              }
-            }
-            ?>
-            <?php do_action("ultimate-integration-for-telegram/notif-panel/after-macro-list", $filtered_hooks, $default_macros, $slug); ?>
-          </div>
-        </td>
-      </tr>
-      <tr class="tg-buttons">
-        <th><?php esc_html_e("Buttons", "ultimate-integration-for-telegram"); ?></th>
-        <td>
-          <textarea rows="4" data-slug="btn_row1" placeholder="<?php echo esc_attr($btn_placeholder); ?>"><?php echo esc_textarea($default_buttons); ?></textarea>
-          <p class="description">
-            <?php esc_html_e("You can add up to four buttons. Both labels and URLs can use plain text or macros, and labels can also include emojis. You can use @page_slug, #page_id or {special_pages} supported by PeproDev Ultimate Profile Solutions as button URL too.", "ultimate-integration-for-telegram"); ?>
-            <br><?php
+      do_action("ultimate-integration-for-telegram/notif-panel/before-notif-setting", $slug, $category, $items);
+      $btn_placeholder = "Button label | Button URL";
+      $msg = $this->get_default_message($slug, $category, $items);
+      $btn = $this->get_default_button($slug, $category, $items);
+      $default_message = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-message", $msg, $slug, $category, $items);
+      $default_parser = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-parser", false, $slug, $category, $items);
+      $default_buttons = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-default-buttons", $btn, $slug, $category, $items);
+      ?>
+      <table class="sub-setting form-table wp-list-table widefat striped table-view-list fixed <?php echo esc_attr($class); ?> ">
+        <tbody>
+          <tr class="tg-message">
+            <th><?php esc_html_e("Message", "ultimate-integration-for-telegram"); ?></th>
+            <td>
+              <textarea rows="5"
+                placeholder="<?php esc_attr_e("Write your message here ...", "ultimate-integration-for-telegram"); ?>"
+                data-slug="message"><?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo $default_message; ?></textarea>
+              <p class="description">
+                <?php
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                echo wp_kses_normalize_entities(sprintf(
+                  // translators: 1: help link, 2: markdown validator
+                  __('You can use <b>HTML</b>, <b>Markdown</b>, and <b>Macros</b> in your message. %1$s', "ultimate-integration-for-telegram"),
+                  '<a href="https://core.telegram.org/bots/api#markdown-style" target="_blank">' . esc_html__("Formatting Guide", "ultimate-integration-for-telegram") . '</a>'
+                )); ?>
+              </p>
+            </td>
+          </tr>
+          <tr class="tg-formatting">
+            <th>
+              <?php esc_html_e("HTML Formatting", "ultimate-integration-for-telegram"); ?>
+              <i class="fas fa-question-circle" data-tippy-content="<?php esc_html_e("Enable (green) to use HTML formatting, or disable (red) to use Markdown formatting. Choose the appropriate option based on your message requirements.", "ultimate-integration-for-telegram"); ?>"></i>
+            </th>
+            <td>
+              <input type="checkbox" <?php echo checked($default_parser, true, false); ?> data-slug="html_parser" value="html" />
+            </td>
+          </tr>
+          <tr class="tg-validator">
+            <th>
+              <?php esc_html_e("Markdown Validator", "ultimate-integration-for-telegram"); ?>
+              <i class="fas fa-question-circle" data-tippy-content="<?php esc_html_e("Tip: Telegram requires your message to be valid, especially when using Markdown formatting. Invalid syntax can cause your message to fail. Use the validator tool above to quickly check your text before saving.", "ultimate-integration-for-telegram"); ?>"></i>
+            </th>
+            <td>
+              <a href='#' class='button button-primary validate_markdown'><?php echo esc_html__("Validate Markdown", "ultimate-integration-for-telegram"); ?></a>
+              <div class="validation-result notice inline notice-error notice-alt"></div>
+            </td>
+          </tr>
+          <tr class="tg-buttons">
+            <th><?php esc_html_e("Buttons", "ultimate-integration-for-telegram"); ?>
+              <i class="fas fa-question-circle" data-tippy-content="<?php esc_html_e("You can add up to four buttons. Both labels and URLs can use plain text or macros, and labels can also include emojis. You can use @page_slug, #page_id or {special_pages} supported by PeproDev Ultimate Profile Solutions as button URL too.", "ultimate-integration-for-telegram"); ?>"></i>
+            </th>
+            <td>
+              <textarea rows="3" data-slug="buttons" placeholder="<?php echo esc_attr($btn_placeholder); ?>"><?php echo esc_textarea($default_buttons); ?></textarea>
+              <p class="description">
+                <?php
                 echo sprintf(
-                  /* translators: 1: sample btn */
-                  esc_attr__("Sample Button: %s", "ultimate-integration-for-telegram"),
-                  '<copy data-tippy-content="' . esc_attr__("Sample Button", "ultimate-integration-for-telegram") . '">🌏 Visit {site_name}|{site_url}</copy>'
+                  /* translators: 1: example */
+                  esc_attr__("e.g. %s", "ultimate-integration-for-telegram"),
+                  '<copy>🌏 Visit Home | {site_url}</copy>'
                 ); ?>
-          </p>
-        </td>
-      </tr>
-<?php
-      do_action("ultimate-integration-for-telegram/notif-panel/after-notif-setting", $slug);
+              </p>
+            </td>
+          </tr>
+          <tr class="tg-buttons">
+            <th>
+              <?php esc_html_e("Recipients", "ultimate-integration-for-telegram"); ?>
+              <i class="fas fa-question-circle" data-tippy-content="<?php esc_html_e("Paste the Chat ID or, if it's a public channel/group, the username with at-sign, e.g. @mychannel. \nEnter One Chat ID or username per line.", "ultimate-integration-for-telegram"); ?>"></i>
+            </th>
+            <td>
+              <textarea rows="3" data-slug="recipients"
+                placeholder="<?php esc_attr_e("Leave Empty to use Default Recipients.", "ultimate-integration-for-telegram"); ?>"></textarea>
+            </td>
+          </tr>
+          <tr class="description">
+            <td colspan="2" class="macro-list">
+              <?php
+              echo "<h4 style='color: #1d2327;margin: 0;font-weight: normal;'>" . esc_html__("Available Event Macros for this Notification", "ultimate-integration-for-telegram") . "</h4>";
+              ?>
+              <div class="macro-list-wrapper">
+                <?php
+                $default_macros = array(
+                  "general" => array(
+                    "title" => esc_html__("General", "ultimate-integration-for-telegram"),
+                    "macros" => array(
+                      "current_time"       => _x("Current Time", "macro", "ultimate-integration-for-telegram"),
+                      "current_date"       => _x("Current Date", "macro", "ultimate-integration-for-telegram"),
+                      "current_date_time"  => _x("Current Date-time", "macro", "ultimate-integration-for-telegram"),
+                      "current_jdate"      => _x("Current Jalali Date", "macro", "ultimate-integration-for-telegram"),
+                      "current_jdate_time" => _x("Current Jalali Date-time", "macro", "ultimate-integration-for-telegram"),
+                      "current_user_id"    => _x("Current User id", "macro", "ultimate-integration-for-telegram"),
+                      "current_user_name"  => _x("Current User name", "macro", "ultimate-integration-for-telegram"),
+                      "site_name"          => _x("Site name", "macro", "ultimate-integration-for-telegram"),
+                      "site_url"           => _x("Site URL", "macro", "ultimate-integration-for-telegram"),
+                      "admin_url"          => _x("Admin URL", "macro", "ultimate-integration-for-telegram"),
+                    ),
+                  ),
+                );
+                $filtered_hooks = apply_filters("ultimate-integration-for-telegram/notif-panel/notif-macro-list", (array) $default_macros, $slug);
+                foreach ((array) $filtered_hooks as $macro_slug => $macro_category) {
+                  echo "<strong>" . esc_html(isset($macro_category['title']) ? $macro_category['title'] : $macro_slug) . "</strong>";
+                  if (isset($macro_category["macros"])) {
+                    foreach ($macro_category["macros"] as $key => $value) {
+                      echo "<copy data-tippy-content='" . esc_attr($value) . "'>{" . esc_attr($key) . "}</copy>";
+                    }
+                  }
+                }
+                ?>
+                <?php do_action("ultimate-integration-for-telegram/notif-panel/after-macro-list", $filtered_hooks, $default_macros, $slug); ?>
+              </div>
+            </td>
+          </tr>
+          <?php
+          do_action("ultimate-integration-for-telegram/notif-panel/after-notif-setting", $slug);
+          ?>
+        </tbody>
+      </table>
+      <?php
       $htmloutput = ob_get_contents();
       ob_end_clean();
       return apply_filters("ultimate-integration-for-telegram/notif-panel/notif-setting-html", $htmloutput, $slug);
@@ -625,11 +858,11 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
     protected function update_footer_info() {
       add_filter("update_footer", function () {
         /* translators: 1: plugin name, 2: version ID */
-        return sprintf(_x('%1$s — Version %2$s', "footer-copyright", "ultimate-integration-for-telegram"), $this->title, $this->version);
+        return sprintf(_x('%1$s — Version %2$s. / db.ver ' . $this->read("v2_setting") . ($this->read("v2_setting") != $this->version ? " (needs update)" : " (updated)"), "footer-copyright", "ultimate-integration-for-telegram"), $this->title, $this->version);
       }, 999999999);
     }
     #region settings-option functions >>>>>>>>>>>>>
-    protected function print_setting_input($data) {
+    public function print_setting_input($data) {
       extract(wp_parse_args($data, array(
         "slug"        => "",
         "caption"     => "",
@@ -638,22 +871,19 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         "extra_html"  => "",
         "extra_class" => "",
       )));
-      echo "<tr class='type-" . esc_attr($type) . " " . esc_attr($extra_class) . " " . esc_attr(sanitize_title($slug)) . "'>
-              <th scope='row'><label for='".esc_attr($slug)."'>".esc_attr($caption)."</label></th>
-              <td><input name='" . esc_attr("{$this->db_slug}__{$slug}") . "'
+      echo "<tr class='type-" . esc_attr($type) . " $extra_class " . sanitize_title($slug) . "'>
+              <th scope='row'><label for='$slug'>$caption</label></th>
+              <td><input
+                      name='{$this->setting_key}[$slug]'
                       id='" . esc_attr($slug) . "'
                       type='" . esc_attr($type) . "'
                       placeholder='" . esc_attr($caption) . "'
-                      data-tippy-content='" .
-        /* translators: 1: field name */
-        esc_attr(sprintf(_x("Enter %s", "setting-page", "ultimate-integration-for-telegram"), $caption))
-        . "' value='" . esc_attr((get_option("{$this->db_slug}__{$slug}", "") ?: "")) . "'
+                      title='" . esc_attr(sprintf(_x("Enter %s", "setting-page", "ultimate-integration-for-telegram"), $caption)) . "'
+                      value='" . esc_attr($this->read($slug)) . "'
                       class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . " />
-                      <p class='description'>" . wp_kses_post($desc) . "</p>
-                </td>
-            </tr>";
+              <p class='description'>" . ($desc) . "</p></td></tr>";
     }
-    protected function print_setting_checkbox($data) {
+    public function print_setting_checkbox($data) {
       extract(wp_parse_args($data, array(
         "slug"        => "",
         "caption"     => "",
@@ -662,23 +892,17 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         "extra_html"  => "",
         "extra_class" => "",
       )));
-      echo "<tr class='type-checkbox " . esc_attr($extra_class) . " " . esc_attr(sanitize_title($slug)) . "'>
-              <th scope='row'><label for='".esc_attr($slug)."'>".esc_attr($caption)."</label></th>
-              <td><input name='" . esc_attr("{$this->db_slug}__{$slug}") . "' id='" . esc_attr($slug) . "' type='checkbox' data-tippy-content='" .
-        esc_attr(
-          sprintf(
-            /* translators: 1: field name */
-            _x("Toggle: %s", "setting-page", "ultimate-integration-for-telegram"),
-            $caption
-          )
-        ) .
-        "' value='" . esc_attr($value) . "' " . checked($value, get_option("{$this->db_slug}__{$slug}", ""), false) .
-        " class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . " />
-          <p class='description'>" . wp_kses_post($desc) . "</p>
-          </td>
-        </tr>";
+      echo "<tr class='type-checkbox $extra_class " . sanitize_title($slug) . "'>
+              <th scope='row'><label for='$slug'>$caption</label></th>
+              <td><input name='{$this->setting_key}[$slug]'
+                      id='" . esc_attr($slug) . "'
+                      type='checkbox'
+                      title='" . esc_attr(sprintf(_x("Enter %s", "setting-page", "ultimate-integration-for-telegram"), $caption)) . "'
+                      value='" . esc_attr($value) . "' " . checked($this->read($slug, NULL), $value, false) . "
+                      class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . " />
+              <p class='description'>" . ($desc) . "</p></td></tr>";
     }
-    protected function print_setting_select($data) {
+    public function print_setting_select($data) {
       extract(wp_parse_args($data, array(
         "slug"        => "",
         "caption"     => "",
@@ -687,44 +911,54 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         "extra_html"  => "",
         "extra_class" => "",
       )));
-      echo "<tr class='type-select " . esc_attr($extra_class) . " " . esc_attr(sanitize_title($slug)) . "'>
-              <th scope='row'><label for='".esc_attr($slug)."'>".esc_attr($caption)."</label></th>
-              <td><select name='" . esc_attr("{$this->db_slug}__{$slug}") . "'
-                      id='" . esc_attr($slug) . "' data-tippy-content='" . esc_attr(
-        /* translators: 1: field name */
-        sprintf(_x("Choose %s", "setting-page", "ultimate-integration-for-telegram"), $caption)
-      ) . "' class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . ">";
+      echo "<tr class='type-select $extra_class " . sanitize_title($slug) . "'>
+              <th scope='row'><label for='$slug'>$caption</label></th>
+              <td><select name='{$this->setting_key}[$slug]' id='" . esc_attr($slug) . "' title='" . esc_attr(sprintf(_x("Choose %s", "setting-page", "ultimate-integration-for-telegram"), $caption)) . "' class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . ">";
       foreach ($options as $key => $value) {
-        if ($key == "EMPTY") $key = "";
-        echo "<option value='" . esc_attr($key) . "' " . selected(get_option("{$this->db_slug}__{$slug}", ""), $key, false) . ">" . esc_html($value) . "</option>";
+        if ($key == "EMPTY") {
+          $key = "";
+        }
+        echo "<option value='" . esc_attr($key) . "' " . selected($this->read($slug), $key, false) . ">" . esc_html($value) . "</option>";
       }
-      echo "</select><p class='description'>" . wp_kses_post($desc) . "</p></td></tr>";
+      echo "</select>
+      <p class='description'>" . ($desc) . "</p></td></tr>";
     }
-    protected function print_setting_textarea($data) {
+    public function print_setting_tr($title = "") {
+    ?>
+      <tr style="color: #2c3338;vertical-align: middle !important;font-weight: 400;line-height: 1.4em;border: 1px solid #c3c4c7;background: #fff;">
+        <th colspan="2">
+          <h2 style="margin: 0;font-weight: 800;"><?= $title; ?></h2>
+        </th>
+      </tr>
+      <?php
+    }
+    public function print_setting_textarea($data) {
       extract(wp_parse_args($data, array(
-        "slug" => "",
-        "caption" => "",
-        "style" => "",
-        "desc" => "",
-        "rows" => "4",
+        "slug"        => "",
+        "caption"     => "",
+        "style"       => "",
+        "desc"        => "",
+        "default"     => "",
+        "rows"        => "5",
         "extra_html"  => "",
         "extra_class" => "",
       )));
-      echo "<tr class='type-textarea " . esc_attr($extra_class) . "" . esc_attr(sanitize_title($slug)) . "'>
-              <th scope='row'><label for='".esc_attr($slug)."'>".esc_attr($caption)."</label></th>
-              <td><textarea
-                      name='" . esc_attr("{$this->db_slug}__{$slug}") . "'
-                      id='" . esc_attr($slug) . "'
-                      placeholder='" . esc_attr($caption) . "'
-                      data-tippy-content='" . esc_attr(
-        /* translators: 1: field name */
-        sprintf(_x("Enter %s", "setting-page", "ultimate-integration-for-telegram"), $caption)
-      ) . "' rows='" . esc_attr($rows) . "'
+      echo "<tr class='type-textarea $extra_class" . sanitize_title($slug) . "'>";
+      if (is_null($caption)) {
+        echo "<td colspan='2'>";
+      } else {
+        echo "<th scope='row'><label for='" . esc_attr($slug) . "'>" . esc_html($caption) . "</label></th><td>";
+      }
+
+      echo "<textarea name='" . esc_attr($this->setting_key . "[{$slug}]") . "' id='" . esc_attr($slug) . "' placeholder='" . esc_attr($caption) . "'
+                      title='" . esc_attr(sprintf(_x("Enter %s", "setting-page", "ultimate-integration-for-telegram"), $caption)) . "'
+                      rows='" . esc_attr($rows) . "'
                       style='" . esc_attr($style) . "'
-                      class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . " >" . esc_textarea(get_option("{$this->db_slug}__{$slug}", "") ?: "") . "</textarea>
-              <p class='description'>" . wp_kses_post($desc) . "</p></td></tr>";
+                      class='regular-text " . esc_attr($extra_class) . "' " . esc_attr($extra_html) . " >" . ($this->read($slug, $default) ?: $default) . "</textarea>
+              <p class='description'>" . ($desc) . "</p></td>
+            </tr>";
     }
-    protected function print_setting_editor($data) {
+    public function print_setting_editor($data) {
       extract(wp_parse_args($data, array(
         "slug"        => "",
         "caption"     => "",
@@ -739,15 +973,13 @@ if (!class_exists("Ultimate_Integration_Telegram_Setting")) {
         'tinymce'       => true,   // (bool|array) Whether to load TinyMCE. Can be used to pass settings directly to TinyMCE using an array. Default true.
         'quicktags'     => false,  // (bool|array) Whether to load Quicktags. Can be used to pass settings directly to Quicktags using an array. Default true.
         'editor_class'  => "",     // (string) Extra classes to add to the editor textarea element. Default empty.
-        'textarea_name' => "{$this->db_slug}__{$slug}",
+        'textarea_name' => "{$this->setting_key}[$slug]",
       ));
-
       $editor_id = strtolower(str_replace(array('-', '_', ' ', '*'), '', $slug));
-      echo "<tr class='type-editor " . esc_attr($extra_class) . " " . esc_attr(sanitize_title($slug)) . "'>
-      <th scope='row'><label for='".esc_attr($slug)."'>".esc_attr($caption)."</label></th><td>";
-      wp_editor((get_option("{$this->db_slug}__{$slug}", "") ?: ""), $editor_id, $editor_settings);
-
-      echo "<p class='description'>" . wp_kses_post($desc) . "</p></td></tr>";
+      echo "<tr class='type-editor $extra_class " . sanitize_title($slug) . "'>
+      <th scope='row'><label for='$slug'>$caption</label></th><td>";
+      wp_editor($this->read($slug), $editor_id, $editor_settings);
+      echo "<p class='description'>" . ($desc) . "</p></td></tr>";
     }
     #endregion
   }
