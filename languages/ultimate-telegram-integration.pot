@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Ultimate Integration for Telegram\n"
-"POT-Creation-Date: 2025-08-02 02:38+0330\n"
+"POT-Creation-Date: 2025-08-03 12:57+0330\n"
 "PO-Revision-Date: 2025-01-20 11:56\n"
 "Last-Translator: Amirhossein Hosseinpour <its@amirhp.com>\n"
 "Language-Team: Amirhossein Hosseinpour <its@amirhp.com>\n"
@@ -827,54 +827,54 @@ msgctxt "setting-page"
 msgid "Choose %s"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:370
+#: include/hooks/class-wc-order.php:355
 msgid "WooCommerce Emails"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:372
+#: include/hooks/class-wc-order.php:357
 msgctxt "macro"
 msgid "Email ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:373
+#: include/hooks/class-wc-order.php:358
 msgctxt "macro"
 msgid "Email Title"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:374
+#: include/hooks/class-wc-order.php:359
 msgctxt "macro"
 msgid "Email Recipient"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:375
+#: include/hooks/class-wc-order.php:360
 msgctxt "macro"
 msgid "Email Subject"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:376
+#: include/hooks/class-wc-order.php:361
 msgctxt "macro"
 msgid "Email Attachments"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:377
+#: include/hooks/class-wc-order.php:362
 msgctxt "macro"
 msgid "Email From name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:378
+#: include/hooks/class-wc-order.php:363
 msgctxt "macro"
 msgid "Email From address"
 msgstr ""
 
 #. translators: 1: notice
-#: include/hooks/class-wc-order.php:380
+#: include/hooks/class-wc-order.php:365
 #, php-format
 msgctxt "macro"
 msgid "Email Body TEXT %s"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:380 include/hooks/class-wc-order.php:382
-#: include/hooks/class-wc-order.php:384
+#: include/hooks/class-wc-order.php:365 include/hooks/class-wc-order.php:367
+#: include/hooks/class-wc-order.php:369
 msgid ""
 "Only use when HTML Formatting is set to 'ENABLED' or within preformatted "
 "blocks (`code`, ```code```, &amp;lt;pre&amp;gt;code&amp;lt;/pre&amp;gt;) "
@@ -882,552 +882,552 @@ msgid ""
 msgstr ""
 
 #. translators: 1: notice
-#: include/hooks/class-wc-order.php:382
+#: include/hooks/class-wc-order.php:367
 #, php-format
 msgctxt "macro"
 msgid "Email Body HTML %s"
 msgstr ""
 
 #. translators: 1: notice
-#: include/hooks/class-wc-order.php:384
+#: include/hooks/class-wc-order.php:369
 #, php-format
 msgctxt "macro"
 msgid "Email Body HTML (tags stripped) %s"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:399
+#: include/hooks/class-wc-order.php:384
 msgid "Order General Details"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:402
+#: include/hooks/class-wc-order.php:387
 msgctxt "macro"
 msgid "Order ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:403
+#: include/hooks/class-wc-order.php:388
 msgctxt "macro"
 msgid "Order Number"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:404
+#: include/hooks/class-wc-order.php:389
 msgctxt "macro"
 msgid "Order Key"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:405
+#: include/hooks/class-wc-order.php:390
 msgctxt "macro"
 msgid "Order Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:406
+#: include/hooks/class-wc-order.php:391
 msgctxt "macro"
 msgid "Order Status RAW"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:407
+#: include/hooks/class-wc-order.php:392
 msgctxt "macro"
 msgid "Prev. Order Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:408
+#: include/hooks/class-wc-order.php:393
 msgctxt "macro"
 msgid "New Order Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:409
+#: include/hooks/class-wc-order.php:394
 msgctxt "macro"
 msgid "Order Total Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:410
+#: include/hooks/class-wc-order.php:395
 msgctxt "macro"
 msgid "Order Subtotal Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:411 include/hooks/class-wc-order.php:510
+#: include/hooks/class-wc-order.php:396 include/hooks/class-wc-order.php:495
 msgctxt "macro"
 msgid "Order Discount Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:412
+#: include/hooks/class-wc-order.php:397
 msgctxt "macro"
 msgid "Order Tax Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:413
+#: include/hooks/class-wc-order.php:398
 msgctxt "macro"
 msgid "Order Shipping Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:414 include/hooks/class-wc-order.php:511
+#: include/hooks/class-wc-order.php:399 include/hooks/class-wc-order.php:496
 msgctxt "macro"
 msgid "Order Fees Total"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:415
+#: include/hooks/class-wc-order.php:400
 msgctxt "macro"
 msgid "Order Currency"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:416
+#: include/hooks/class-wc-order.php:401
 msgctxt "macro"
 msgid "Order Payment Method"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:417
+#: include/hooks/class-wc-order.php:402
 msgctxt "macro"
 msgid "Payment Method Title"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:418
+#: include/hooks/class-wc-order.php:403
 msgctxt "macro"
 msgid "Transaction ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:419
+#: include/hooks/class-wc-order.php:404
 msgctxt "macro"
 msgid "Order Creation Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:420
+#: include/hooks/class-wc-order.php:405
 msgctxt "macro"
 msgid "Order Creation Date (Jalali)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:421
+#: include/hooks/class-wc-order.php:406
 msgctxt "macro"
 msgid "Order Last Modified Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:422
+#: include/hooks/class-wc-order.php:407
 msgctxt "macro"
 msgid "Order Last Modified Date (Jalali)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:423
+#: include/hooks/class-wc-order.php:408
 msgctxt "macro"
 msgid "Order Completed Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:424
+#: include/hooks/class-wc-order.php:409
 msgctxt "macro"
 msgid "Order Completed Date (Jalali)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:425
+#: include/hooks/class-wc-order.php:410
 msgctxt "macro"
 msgid "Order Paid Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:426
+#: include/hooks/class-wc-order.php:411
 msgctxt "macro"
 msgid "Order Paid Date (Jalali)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:427
+#: include/hooks/class-wc-order.php:412
 msgctxt "macro"
 msgid "Customer IP Address"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:428
+#: include/hooks/class-wc-order.php:413
 msgctxt "macro"
 msgid "Customer User Agent"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:429
+#: include/hooks/class-wc-order.php:414
 msgctxt "macro"
 msgid "Order Meta Data"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:433
+#: include/hooks/class-wc-order.php:418
 msgid "Order URLs"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:436
+#: include/hooks/class-wc-order.php:421
 msgctxt "macro"
 msgid "Order Edit URL (Admin)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:437
+#: include/hooks/class-wc-order.php:422
 msgctxt "macro"
 msgid "Order View URL (Customer)"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:438
+#: include/hooks/class-wc-order.php:423
 msgctxt "macro"
 msgid "Order Payment URL"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:439
+#: include/hooks/class-wc-order.php:424
 msgctxt "macro"
 msgid "Order Cancel URL"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:440
+#: include/hooks/class-wc-order.php:425
 msgctxt "macro"
 msgid "Order Thank You Page URL"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:444
+#: include/hooks/class-wc-order.php:429
 msgid "Order Customer Details"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:447
+#: include/hooks/class-wc-order.php:432
 msgctxt "macro"
 msgid "Customer ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:448
+#: include/hooks/class-wc-order.php:433
 msgctxt "macro"
 msgid "Customer Username"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:449
+#: include/hooks/class-wc-order.php:434
 msgctxt "macro"
 msgid "Customer Email"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:450
+#: include/hooks/class-wc-order.php:435
 msgctxt "macro"
 msgid "Customer Phone Number"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:451
+#: include/hooks/class-wc-order.php:436
 msgctxt "macro"
 msgid "Customer First Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:452
+#: include/hooks/class-wc-order.php:437
 msgctxt "macro"
 msgid "Customer Last Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:453
+#: include/hooks/class-wc-order.php:438
 msgctxt "macro"
 msgid "Customer Display Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:454
+#: include/hooks/class-wc-order.php:439
 msgctxt "macro"
 msgid "Customer Note"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:458
+#: include/hooks/class-wc-order.php:443
 msgid "Order Billing Details"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:461
+#: include/hooks/class-wc-order.php:446
 msgctxt "macro"
 msgid "Billing First Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:462
+#: include/hooks/class-wc-order.php:447
 msgctxt "macro"
 msgid "Billing Last Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:463
+#: include/hooks/class-wc-order.php:448
 msgctxt "macro"
 msgid "Billing Company"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:464
+#: include/hooks/class-wc-order.php:449
 msgctxt "macro"
 msgid "Billing Full Address"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:465
+#: include/hooks/class-wc-order.php:450
 msgctxt "macro"
 msgid "Billing City"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:466
+#: include/hooks/class-wc-order.php:451
 msgctxt "macro"
 msgid "Billing State"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:467
+#: include/hooks/class-wc-order.php:452
 msgctxt "macro"
 msgid "Billing Postcode"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:468
+#: include/hooks/class-wc-order.php:453
 msgctxt "macro"
 msgid "Billing Country"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:469
+#: include/hooks/class-wc-order.php:454
 msgctxt "macro"
 msgid "Billing Phone Number"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:470
+#: include/hooks/class-wc-order.php:455
 msgctxt "macro"
 msgid "Billing Email Address"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:474
+#: include/hooks/class-wc-order.php:459
 msgid "Order Shipping Details"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:477
+#: include/hooks/class-wc-order.php:462
 msgctxt "macro"
 msgid "Shipping First Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:478
+#: include/hooks/class-wc-order.php:463
 msgctxt "macro"
 msgid "Shipping Last Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:479
+#: include/hooks/class-wc-order.php:464
 msgctxt "macro"
 msgid "Shipping Company"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:480
+#: include/hooks/class-wc-order.php:465
 msgctxt "macro"
 msgid "Shipping Full Address"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:481
+#: include/hooks/class-wc-order.php:466
 msgctxt "macro"
 msgid "Shipping City"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:482
+#: include/hooks/class-wc-order.php:467
 msgctxt "macro"
 msgid "Shipping State"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:483
+#: include/hooks/class-wc-order.php:468
 msgctxt "macro"
 msgid "Shipping Postcode"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:484
+#: include/hooks/class-wc-order.php:469
 msgctxt "macro"
 msgid "Shipping Country"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:485
+#: include/hooks/class-wc-order.php:470
 msgctxt "macro"
 msgid "Shipping Method"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:489
+#: include/hooks/class-wc-order.php:474
 msgid "Order Items"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:492
+#: include/hooks/class-wc-order.php:477
 msgctxt "macro"
 msgid "Number of Items in Order"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:493
+#: include/hooks/class-wc-order.php:478
 msgctxt "macro"
 msgid "List of Items in Order"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:494
+#: include/hooks/class-wc-order.php:479
 msgctxt "macro"
 msgid "List of Items SKU"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:495
+#: include/hooks/class-wc-order.php:480
 msgctxt "macro"
 msgid "List of Items with Prices"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:496
+#: include/hooks/class-wc-order.php:481
 msgctxt "macro"
 msgid "List of Items with Quantity"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:497
+#: include/hooks/class-wc-order.php:482
 msgctxt "macro"
 msgid "List of Items with Prices & Quantity"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:498
+#: include/hooks/class-wc-order.php:483
 msgctxt "macro"
 msgid "List of Items with SKU & Price"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:499
+#: include/hooks/class-wc-order.php:484
 msgctxt "macro"
 msgid "List of Items with SKU & Quantity"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:500
+#: include/hooks/class-wc-order.php:485
 msgctxt "macro"
 msgid "List of Items with SKU, Price & Quantity"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:501
+#: include/hooks/class-wc-order.php:486
 msgctxt "macro"
 msgid "Total Quantity of Items"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:505
+#: include/hooks/class-wc-order.php:490
 msgid "Order Taxes, Discounts, Fees, and Refunds"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:508
+#: include/hooks/class-wc-order.php:493
 msgctxt "macro"
 msgid "Tax Lines Breakdown"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:509
+#: include/hooks/class-wc-order.php:494
 msgctxt "macro"
 msgid "Total Tax Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:512
+#: include/hooks/class-wc-order.php:497
 msgctxt "macro"
 msgid "Total Refund Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:513
+#: include/hooks/class-wc-order.php:498
 msgctxt "macro"
 msgid "Reason for Refund"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:517
+#: include/hooks/class-wc-order.php:502
 msgid "Order Coupons"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:520
+#: include/hooks/class-wc-order.php:505
 msgctxt "macro"
 msgid "Coupons Applied"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:521
+#: include/hooks/class-wc-order.php:506
 msgctxt "macro"
 msgid "List of Coupon Codes"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:522
+#: include/hooks/class-wc-order.php:507
 msgctxt "macro"
 msgid "List of Coupon Discounts"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:530
+#: include/hooks/class-wc-order.php:515
 msgid "Add-on: WooCommerce Subscription"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:532
+#: include/hooks/class-wc-order.php:517
 msgctxt "macro"
 msgid "Subscription ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:533
+#: include/hooks/class-wc-order.php:518
 msgctxt "macro"
 msgid "Subscription Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:534
+#: include/hooks/class-wc-order.php:519
 msgctxt "macro"
 msgid "Subscription Total Amount"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:535
+#: include/hooks/class-wc-order.php:520
 msgctxt "macro"
 msgid "Subscription Start Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:536
+#: include/hooks/class-wc-order.php:521
 msgctxt "macro"
 msgid "Subscription End Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:537
+#: include/hooks/class-wc-order.php:522
 msgctxt "macro"
 msgid "Next Payment Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:543
+#: include/hooks/class-wc-order.php:528
 msgid "Add-on: WooCommerce Membership"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:545
+#: include/hooks/class-wc-order.php:530
 msgctxt "macro"
 msgid "Membership Plan Name"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:546
+#: include/hooks/class-wc-order.php:531
 msgctxt "macro"
 msgid "Membership Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:547
+#: include/hooks/class-wc-order.php:532
 msgctxt "macro"
 msgid "Membership Start Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:548
+#: include/hooks/class-wc-order.php:533
 msgctxt "macro"
 msgid "Membership Expiration Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:554
+#: include/hooks/class-wc-order.php:539
 msgid "Add-on: WooCommerce Booking"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:556
+#: include/hooks/class-wc-order.php:541
 msgctxt "macro"
 msgid "Booking ID"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:557
+#: include/hooks/class-wc-order.php:542
 msgctxt "macro"
 msgid "Booking Status"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:558
+#: include/hooks/class-wc-order.php:543
 msgctxt "macro"
 msgid "Booking Date"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:559
+#: include/hooks/class-wc-order.php:544
 msgctxt "macro"
 msgid "Booking Start Time"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:560
+#: include/hooks/class-wc-order.php:545
 msgctxt "macro"
 msgid "Booking End Time"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:566
+#: include/hooks/class-wc-order.php:551
 msgid "Add-on: WooCommerce Points and Rewards"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:568
+#: include/hooks/class-wc-order.php:553
 msgctxt "macro"
 msgid "Points Earned"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:569
+#: include/hooks/class-wc-order.php:554
 msgctxt "macro"
 msgid "Customer Points Balance"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:570
+#: include/hooks/class-wc-order.php:555
 msgctxt "macro"
 msgid "Points Redeemed"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:576
+#: include/hooks/class-wc-order.php:561
 msgid "Add-on: WooCommerce Multi-Currency"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:578
+#: include/hooks/class-wc-order.php:563
 msgctxt "macro"
 msgid "Currency Conversion Rate"
 msgstr ""
 
-#: include/hooks/class-wc-order.php:579
+#: include/hooks/class-wc-order.php:564
 msgctxt "macro"
 msgid "Order Total (Converted)"
 msgstr ""
