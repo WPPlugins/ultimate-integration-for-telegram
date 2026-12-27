@@ -1791,9 +1791,9 @@ msgstr ""
 "پیشرفته ترجمه و جایگزینی رشته‌ها."
 
 #. Author of the plugin/theme
-msgid "pigmentdev"
-msgstr "pigmentdev"
+msgid "BlackSwanDev"
+msgstr "بلک‌سوان"
 
 #. Author URI of the plugin/theme
-msgid "https://pigment.dev/"
-msgstr "https://pigment.dev/"
+msgid "https://blackswandev.com/"
+msgstr "https://blackswandev.com/"
